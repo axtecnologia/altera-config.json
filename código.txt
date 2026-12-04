@@ -1,31 +1,67 @@
-Set sCaminhoConfig = 'CAMINHO_DO_CONFIG_JSON_DO_BUILDER'
+Function: fConfigBuilderCentura
+    Description:
+    Returns
+    Parameters
+        String: sCaminhoConfig
+        Receive String: sCaminhoWorking
+    Static Variables
+    Local Variables
+        Window Handle: hFile
+        Number: nPos
+        Number: nFecha
+        Boolean: bEncontrou
+        String: sLinha
+        String: sValor
+        String: sTrecho
+    Actions
+        Set sCaminhoWorking = ''
+        Set bEncontrou = FALSE
 
-If SalFileOpen(hLeitura, sCaminhoConfig, OF_Read)
-    If SalFileGetStr(hLeitura, sLinha, 2048)
-        Call SalFileClose(hLeitura)
+        If SalFileOpen(hFile, sCaminhoConfig, OF_Read)
+            While SalFileGetStr(hFile, sLinha, 1024)
+                Set nPos = SalStrScan(sLinha, 'sourceDirectory')
 
-        Set nPos = SalStrScan(sLinha, '"sourceDirectory"')
-        If nPos >= 0
-            Set nPos = SalStrScan(
-                SalStrMidX(sLinha, nPos, SalStrLength(sLinha) - nPos),
-                ':'
-            ) + nPos + 1
+                If nPos >= 0
+                    Set nPos = SalStrScan(sLinha, ':')
 
-            Set sValor = SalStrTrimX(
-                SalStrMidX(sLinha, nPos, SalStrLength(sLinha) - nPos)
+                    If nPos >= 0
+                        Set sValor = SalStrTrimX(
+                            SalStrMidX(
+                                sLinha,
+                                nPos + 1,
+                                SalStrLength(sLinha) - nPos - 1
+                            )
+                        )
+
+                        ! Remove a aspa inicial para localizar a aspa final
+                        Set sTrecho = SalStrMidX(
+                            sValor,
+                            1,
+                            SalStrLength(sValor) - 1
+                        )
+
+                        Set nFecha = SalStrScan(sTrecho, '"')
+
+                        If nFecha >= 0
+                            Set sCaminhoWorking = SalStrMidX(
+                                sValor,
+                                1,
+                                nFecha
+                            )
+                            Set bEncontrou = TRUE
+                            Break
+
+            Call SalFileClose(hFile)
+
+            If NOT bEncontrou
+                Call SalMessageBox(
+                    'A propriedade sourceDirectory não foi encontrada no config.json.',
+                    'Builder Centura',
+                    MB_Ok
+                )
+        Else
+            Call SalMessageBox(
+                'Não foi possível abrir o config.json do Builder Centura.',
+                'Builder Centura',
+                MB_Ok
             )
-
-            Set nFecha = SalStrScan(
-                SalStrMidX(sValor, 1, SalStrLength(sValor) - 1),
-                '"'
-            ) + 1
-
-            Set sSourceDirectory = SalStrMidX(sValor, 1, nFecha - 1)
-
-            ! Troque pelo nome do seu controle
-            Call SalSetWindowText(dfSourceDirectory, sSourceDirectory)
-    Else
-        Call SalFileClose(hLeitura)
-        Call SalMessageBox('O config.json está vazio ou não pôde ser lido.', 'Builder Centura', MB_Ok)
-Else
-    Call SalMessageBox('Não foi possível abrir o config.json do Builder Centura.', 'Builder Centura', MB_Ok)
