@@ -1,30 +1,51 @@
-! Ajuste para o caminho do config.json usado pelo diff centura
-Set sCaminhoConfig = 'C:\Users\wilsonas\Scripts\diff_centura\config.json'
+! O caminho do config.json deve estar em sCaminhoConfig
+Set sCaminhoTemp = sCaminhoConfig || '.tmp'
 
-If SalFileOpen(hFile, sCaminhoConfig, OF_Read)
-    While SalFileGetStr(hFile, sLinha, 1024)
-        If SalStrScan(sLinha, '"dirOriginal"') >= 0
-            Set nPos = SalStrScan(sLinha, ':')
-            Set sValor = SalStrTrimX(
-                SalStrMidX(sLinha, nPos + 1, SalStrLength(sLinha) - nPos - 1)
-            )
-            ! Remove a aspa inicial, a aspa final e a vírgula
-            Set sOriginal = SalStrMidX(sValor, 1, SalStrLength(sValor) - 3)
+If SalFileOpen(hLeitura, sCaminhoConfig, OF_Read)
+    If SalFileOpen(hEscrita, sCaminhoTemp, OF_Create | OF_ReadWrite)
 
-        If SalStrScan(sLinha, '"dirModificado"') >= 0
-            Set nPos = SalStrScan(sLinha, ':')
-            Set sValor = SalStrTrimX(
-                SalStrMidX(sLinha, nPos + 1, SalStrLength(sLinha) - nPos - 1)
-            )
-            ! Remove a aspa inicial, a aspa final e a vírgula
-            Set sModificado = SalStrMidX(sValor, 1, SalStrLength(sValor) - 3)
+        ! Escapa as barras para gravá-las corretamente no JSON
+        Set sJsonOriginal = ''
+        Set nPos = 0
+        While nPos < SalStrLength(sCaminhoOriginal)
+            Set sCaractere = SalStrMidX(sCaminhoOriginal, nPos, 1)
+            If sCaractere = '\'
+                Set sJsonOriginal = sJsonOriginal || '\\'
+            Else
+                Set sJsonOriginal = sJsonOriginal || sCaractere
+            Set nPos = nPos + 1
 
-    Call SalFileClose(hFile)
+        Set sJsonModificado = ''
+        Set nPos = 0
+        While nPos < SalStrLength(sCaminhoModificado)
+            Set sCaractere = SalStrMidX(sCaminhoModificado, nPos, 1)
+            If sCaractere = '\'
+                Set sJsonModificado = sJsonModificado || '\\'
+            Else
+                Set sJsonModificado = sJsonModificado || sCaractere
+            Set nPos = nPos + 1
 
-    ! Atribua sOriginal e sModificado aos controles/variáveis do app.
+        While SalFileGetStr(hLeitura, sLinha, 1024)
+            If SalStrScan(sLinha, '"dirOriginal"') >= 0
+                Set sLinha = '    "dirOriginal": "' || sJsonOriginal || '",'
+            If SalStrScan(sLinha, '"dirModificado"') >= 0
+                Set sLinha = '    "dirModificado": "' || sJsonModificado || '",'
+
+            If NOT SalFilePutStr(hEscrita, sLinha)
+                Call SalFileClose(hLeitura)
+                Call SalFileClose(hEscrita)
+                Call SalMessageBox('Erro ao gravar o arquivo temporário.', 'Diff Centura', MB_Ok)
+                Return
+
+        Call SalFileClose(hLeitura)
+        Call SalFileClose(hEscrita)
+
+        If SalFileCopy(sCaminhoTemp, sCaminhoConfig, TRUE) = FILE_CopyOK
+            Call SalMessageBox('Configuração atualizada.', 'Diff Centura', MB_Ok)
+        Else
+            Call SalMessageBox('Não foi possível substituir o config.json.', 'Diff Centura', MB_Ok)
+    Else
+        Call SalFileClose(hLeitura)
+        Call SalMessageBox('Não foi possível criar o arquivo temporário.', 'Diff Centura', MB_Ok)
 Else
-    Call SalMessageBox(
-        'Não foi possível abrir o arquivo config.json.',
-        'Diff Centura',
-        MB_Ok
-    )
+    Call SalMessageBox('Não foi possível abrir o config.json.', 'Diff Centura', MB_Ok)
