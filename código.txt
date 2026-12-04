@@ -1,35 +1,14 @@
-! O caminho do config.json deve estar em sCaminhoConfig
 Set sCaminhoTemp = sCaminhoConfig || '.tmp'
 
 If SalFileOpen(hLeitura, sCaminhoConfig, OF_Read)
     If SalFileOpen(hEscrita, sCaminhoTemp, OF_Create | OF_ReadWrite)
 
-        ! Escapa as barras para gravá-las corretamente no JSON
-        Set sJsonOriginal = ''
-        Set nPos = 0
-        While nPos < SalStrLength(sCaminhoOriginal)
-            Set sCaractere = SalStrMidX(sCaminhoOriginal, nPos, 1)
-            If sCaractere = '\'
-                Set sJsonOriginal = sJsonOriginal || '\\'
-            Else
-                Set sJsonOriginal = sJsonOriginal || sCaractere
-            Set nPos = nPos + 1
-
-        Set sJsonModificado = ''
-        Set nPos = 0
-        While nPos < SalStrLength(sCaminhoModificado)
-            Set sCaractere = SalStrMidX(sCaminhoModificado, nPos, 1)
-            If sCaractere = '\'
-                Set sJsonModificado = sJsonModificado || '\\'
-            Else
-                Set sJsonModificado = sJsonModificado || sCaractere
-            Set nPos = nPos + 1
-
         While SalFileGetStr(hLeitura, sLinha, 1024)
             If SalStrScan(sLinha, '"dirOriginal"') >= 0
-                Set sLinha = '    "dirOriginal": "' || sJsonOriginal || '",'
+                Set sLinha = '    "dirOriginal": "' || sCaminhoOriginal || '",'
+
             If SalStrScan(sLinha, '"dirModificado"') >= 0
-                Set sLinha = '    "dirModificado": "' || sJsonModificado || '",'
+                Set sLinha = '    "dirModificado": "' || sCaminhoModificado || '",'
 
             If NOT SalFilePutStr(hEscrita, sLinha)
                 Call SalFileClose(hLeitura)
