@@ -1,0 +1,30 @@
+! Ajuste para o caminho do config.json usado pelo diff centura
+Set sCaminhoConfig = 'C:\Users\wilsonas\Scripts\diff_centura\config.json'
+
+If SalFileOpen(hFile, sCaminhoConfig, OF_Read)
+    While SalFileGetStr(hFile, sLinha, 1024)
+        If SalStrScan(sLinha, '"dirOriginal"') >= 0
+            Set nPos = SalStrScan(sLinha, ':')
+            Set sValor = SalStrTrimX(
+                SalStrMidX(sLinha, nPos + 1, SalStrLength(sLinha) - nPos - 1)
+            )
+            ! Remove a aspa inicial, a aspa final e a vírgula
+            Set sOriginal = SalStrMidX(sValor, 1, SalStrLength(sValor) - 3)
+
+        If SalStrScan(sLinha, '"dirModificado"') >= 0
+            Set nPos = SalStrScan(sLinha, ':')
+            Set sValor = SalStrTrimX(
+                SalStrMidX(sLinha, nPos + 1, SalStrLength(sLinha) - nPos - 1)
+            )
+            ! Remove a aspa inicial, a aspa final e a vírgula
+            Set sModificado = SalStrMidX(sValor, 1, SalStrLength(sValor) - 3)
+
+    Call SalFileClose(hFile)
+
+    ! Atribua sOriginal e sModificado aos controles/variáveis do app.
+Else
+    Call SalMessageBox(
+        'Não foi possível abrir o arquivo config.json.',
+        'Diff Centura',
+        MB_Ok
+    )
