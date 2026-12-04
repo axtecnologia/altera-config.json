@@ -1,30 +1,31 @@
-Set sCaminhoConfig = 'C:\Users\wilsonas\Scripts\restaura_arquivo\config.json'
-Set sOrigem = ''
-Set sDestino = ''
+Set sCaminhoConfig = 'CAMINHO_DO_CONFIG_JSON_DO_BUILDER'
 
 If SalFileOpen(hLeitura, sCaminhoConfig, OF_Read)
-    While SalFileGetStr(hLeitura, sLinha, 1024)
+    If SalFileGetStr(hLeitura, sLinha, 2048)
+        Call SalFileClose(hLeitura)
 
-        If SalStrScan(sLinha, '"origem"') >= 0
-            Set nPos = SalStrScan(sLinha, ':')
+        Set nPos = SalStrScan(sLinha, '"sourceDirectory"')
+        If nPos >= 0
+            Set nPos = SalStrScan(
+                SalStrMidX(sLinha, nPos, SalStrLength(sLinha) - nPos),
+                ':'
+            ) + nPos + 1
+
             Set sValor = SalStrTrimX(
-                SalStrMidX(sLinha, nPos + 1, SalStrLength(sLinha) - nPos - 1)
+                SalStrMidX(sLinha, nPos, SalStrLength(sLinha) - nPos)
             )
-            ! sValor começa com aspas; copie o conteúdo até a próxima aspa
-            Set nFim = SalStrScan(SalStrMidX(sValor, 1, SalStrLength(sValor) - 1), '"') + 1
-            Set sOrigem = SalStrMidX(sValor, 1, nFim - 1)
 
-        If SalStrScan(sLinha, '"destino"') >= 0
-            Set nPos = SalStrScan(sLinha, ':')
-            Set sValor = SalStrTrimX(
-                SalStrMidX(sLinha, nPos + 1, SalStrLength(sLinha) - nPos - 1)
-            )
-            Set nFim = SalStrScan(SalStrMidX(sValor, 1, SalStrLength(sValor) - 1), '"') + 1
-            Set sDestino = SalStrMidX(sValor, 1, nFim - 1)
+            Set nFecha = SalStrScan(
+                SalStrMidX(sValor, 1, SalStrLength(sValor) - 1),
+                '"'
+            ) + 1
 
-    Call SalFileClose(hLeitura)
+            Set sSourceDirectory = SalStrMidX(sValor, 1, nFecha - 1)
 
-    Call SalSetWindowText(dfBackup, sOrigem)
-    Call SalSetWindowText(dfWorkingCopy, sDestino)
+            ! Troque pelo nome do seu controle
+            Call SalSetWindowText(dfSourceDirectory, sSourceDirectory)
+    Else
+        Call SalFileClose(hLeitura)
+        Call SalMessageBox('O config.json está vazio ou não pôde ser lido.', 'Builder Centura', MB_Ok)
 Else
-    Call SalMessageBox('Não foi possível abrir o config.json.', 'Restaura arquivo', MB_Ok)
+    Call SalMessageBox('Não foi possível abrir o config.json do Builder Centura.', 'Builder Centura', MB_Ok)
